@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://latp7x0kmpwa"]
 
 [ext_resource type="Script" uid="uid://7v3mffo636ao" path="res://terreno.gd" id="1_6ba58"]
+[ext_resource type="Script" uid="uid://r8mi8srhpxdw" path="res://camera.gd" id="1_lgngo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcuvc"]
 
@@ -34,6 +35,7 @@ height = 2.4
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=865094575]
 transform = Transform3D(1, 0, 0, 0, 0.88294744, 0.4694715, 0, -0.4694715, 0.88294744, 0, 9, 13)
+script = ExtResource("1_lgngo")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1959945018]
 transform = Transform3D(0.64278764, 0.4924038, -0.586824, 0, 0.7660444, 0.6427875, 0.76604444, -0.41317588, 0.49240386, 0, 0, 0)
