@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://latp7x0kmpwa"]
+
+[ext_resource type="Script" uid="uid://7v3mffo636ao" path="res://terreno.gd" id="1_6ba58"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcuvc"]
+
+[sub_resource type="Sky" id="Sky_u4axr"]
+sky_material = SubResource("ProceduralSkyMaterial_rcuvc")
+
+[sub_resource type="Environment" id="Environment_xwo6f"]
+background_mode = 2
+sky = SubResource("Sky_u4axr")
+ambient_light_energy = 0.25
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_lgngo"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fw4w5"]
+albedo_color = Color(0.4845283, 0.23842809, 1.4439226e-07, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6ba58"]
+material = SubResource("StandardMaterial3D_fw4w5")
+top_radius = 0.2
+bottom_radius = 0.32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ckkb"]
+albedo_color = Color(0.050980393, 0.27058825, 0, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_otwa2"]
+material = SubResource("StandardMaterial3D_5ckkb")
+radius = 1.5
+height = 2.4
+
+[node name="mundo" type="Node3D" unique_id=1918622286]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=865094575]
+transform = Transform3D(1, 0, 0, 0, 0.88294744, 0.4694715, 0, -0.4694715, 0.88294744, 0, 9, 13)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1959945018]
+transform = Transform3D(0.64278764, 0.4924038, -0.586824, 0, 0.7660444, 0.6427875, 0.76604444, -0.41317588, 0.49240386, 0, 0, 0)
+light_energy = 1.6
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1833334220]
+environment = SubResource("Environment_xwo6f")
+
+[node name="terreno" type="MeshInstance3D" parent="." unique_id=1438468498]
+mesh = SubResource("PlaneMesh_lgngo")
+script = ExtResource("1_6ba58")
+
+[node name="Arbol" type="Node3D" parent="." unique_id=243694465]
+
+[node name="Tronco" type="MeshInstance3D" parent="Arbol" unique_id=1974615438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CylinderMesh_6ba58")
+
+[node name="Copa" type="MeshInstance3D" parent="Arbol" unique_id=618491245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+mesh = SubResource("SphereMesh_otwa2")
