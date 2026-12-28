@@ -88,6 +88,7 @@ func _ready() -> void:
 		var malla := ArrayMesh.new()
 		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh = malla
+		create_trimesh_collision()
 	 
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://terreno.gdshader")
