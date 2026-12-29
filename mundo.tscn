@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://latp7x0kmpwa"]
 
 [ext_resource type="Script" uid="uid://7v3mffo636ao" path="res://terreno.gd" id="1_6ba58"]
+[ext_resource type="Script" uid="uid://bya6nm4nw1436" path="res://juego.gd" id="1_fw4w5"]
 [ext_resource type="Script" uid="uid://r8mi8srhpxdw" path="res://camera.gd" id="1_lgngo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcuvc"]
@@ -32,6 +33,7 @@ radius = 1.5
 height = 2.4
 
 [node name="mundo" type="Node3D" unique_id=1918622286]
+script = ExtResource("1_fw4w5")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=865094575]
 transform = Transform3D(1, 0, 0, 0, 0.88294744, 0.4694715, 0, -0.4694715, 0.88294744, 0, 9, 13)
@@ -57,3 +59,17 @@ mesh = SubResource("CylinderMesh_6ba58")
 [node name="Copa" type="MeshInstance3D" parent="Arbol" unique_id=618491245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
 mesh = SubResource("SphereMesh_otwa2")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=602814670]
+
+[node name="Dinero" type="Label" parent="HUD" unique_id=1512165211]
+offset_left = 20.0
+offset_top = 15.0
+offset_right = 93.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 32
+text = "$100"
+
+[node name="Timer" type="Timer" parent="." unique_id=2096751990]
+wait_time = 2.0
+autostart = true

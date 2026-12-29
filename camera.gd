@@ -3,9 +3,12 @@ extends Camera3D
 const VELOCIDAD := 8.0 #metros por segundos
 const LIMITE := 14.0
 const TORRE := preload("res://torre.tscn")
+const coste_torre := 20
+
 var fantasma: Node3D
 var ocupadas := {}
 var rojo := StandardMaterial3D.new()
+var sin_dinero := StandardMaterial3D.new()
 
 func _ready() -> void:
 	fantasma = TORRE.instantiate()
@@ -14,6 +17,9 @@ func _ready() -> void:
 	get_parent().add_child.call_deferred(fantasma)
 	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rojo.albedo_color = Color(1.0, 0.25, 0.25, 0.75)
+	
+	sin_dinero.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sin_dinero.albedo_color = Color(0.831, 0.628, 0.0, 0.75)
 
 func _process(delta: float) -> void:
 	var adelante := -transform.basis.z
@@ -40,10 +46,13 @@ func _process(delta: float) -> void:
 	if casilla != null:
 		fantasma.position = casilla
 		for hijo in fantasma.get_children():
-			hijo.material_override = rojo if ocupadas.has(casilla) else null
-	
+			if ocupadas.has(casilla):
+				hijo.material_override = rojo
+			elif not get_parent().puede_pagar(coste_torre):
+				hijo.material_override = sin_dinero
+			else:
+				hijo.material_override = null
 func  _unhandled_input(event: InputEvent) -> void:
-	
 	# para alejar y acercar
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -58,10 +67,11 @@ func  _unhandled_input(event: InputEvent) -> void:
 		
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if fantasma.visible and not ocupadas.has(fantasma.position):
-			var torre := TORRE.instantiate()
-			torre.position = fantasma.position
-			ocupadas[fantasma.position] = true
-			get_parent().add_child(torre)
+			if get_parent().gastar(coste_torre):
+				var torre := TORRE.instantiate()
+				torre.position = fantasma.position
+				ocupadas[fantasma.position] = true
+				get_parent().add_child(torre)
 				
 func casilla_bajo(raton: Vector2) -> Variant:
 	var origen := project_ray_origin(raton)
