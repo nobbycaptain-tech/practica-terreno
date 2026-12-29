@@ -72,6 +72,7 @@ func  _unhandled_input(event: InputEvent) -> void:
 				torre.position = fantasma.position
 				ocupadas[fantasma.position] = true
 				get_parent().add_child(torre)
+				torre.iniciar_obra()
 				
 func casilla_bajo(raton: Vector2) -> Variant:
 	var origen := project_ray_origin(raton)
