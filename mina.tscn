@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://dbcju0ph2h4g1"]
+
+[ext_resource type="Script" uid="uid://dn307plj2fchu" path="res://estructura.gd" id="1_mina"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qkkmf"]
+top_radius = 0.9
+bottom_radius = 1.0
+height = 0.4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_evlkh"]
+albedo_color = Color(0.099985994, 0.099985994, 0.099985994, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_3r0hl"]
+material = SubResource("StandardMaterial3D_evlkh")
+top_radius = 0.35
+bottom_radius = 0.35
+height = 1.0
+
+[node name="mina" type="Node3D" unique_id=1477735807]
+script = ExtResource("1_mina")
+
+[node name="plataforma" type="MeshInstance3D" parent="." unique_id=466771479]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("CylinderMesh_qkkmf")
+
+[node name="boca" type="MeshInstance3D" parent="." unique_id=1718336816]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CylinderMesh_3r0hl")

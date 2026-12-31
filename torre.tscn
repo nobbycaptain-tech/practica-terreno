@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://diftpoynq0dae"]
 
-[ext_resource type="Script" uid="uid://dn307plj2fchu" path="res://torre.gd" id="1_n36cb"]
+[ext_resource type="Script" uid="uid://dn307plj2fchu" path="res://estructura.gd" id="1_n36cb"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_otwa2"]
 top_radius = 0.45
