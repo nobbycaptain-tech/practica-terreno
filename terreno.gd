@@ -1,98 +1,50 @@
 extends MeshInstance3D
+# Terreno de vóxeles. Un vóxel es un punto de una rejilla 3D que guarda si hay
+# tierra o aire. Con eso se pueden hacer cuevas, cosa imposible con una malla
+# que solo tiene alturas.
 
-const N := 41  # vertices por lado de la rejilla
-const LADO := 20.0 # ancho total en metros
+var terreno: VoxelTerrain
+var herramienta: VoxelTool # la "pala": excava y rellena
+var arbol_colocado := false
 
-func hash2(ix: int, iz: int) -> float:
-	# "Aleatorio" 0..1 a partir de dos enteros: mismo punto → mismo valor siempre
-	return fposmod(sin(float(ix) * 12.9898 + float(iz) * 78.233) * 43758.5453, 1.0)
- 
-func ruido(x: float, z: float) -> float:
-	# Valores aleatorios en un tablero de 1 m, mezclados suavemente
-	var ix := floori(x)
-	var iz := floori(z)
-	var fx := x - floorf(x)
-	var fz := z - floorf(z)
-	var ux := fx * fx * (3.0 - 2.0 * fx)
-	var uz := fz * fz * (3.0 - 2.0 * fz)
-	var a := hash2(ix, iz)
-	var b := hash2(ix + 1, iz)
-	var c := hash2(ix, iz + 1)
-	var d := hash2(ix + 1, iz + 1)
-	return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uz)
- 
-func fbm(x: float, z: float) -> float:
-	var v := 0.0
-	var amp := 0.5
-	var f := 1.0
-	for i in range(4):
-		v += amp * ruido(x * f, z * f)
-		f *= 2.0
-		amp *= 0.5
-	return v
-
-func altura(x: float, z: float) -> float:
-	var h := 3.2 * exp(-((x + 2.0) * (x + 2.0) + z * z) / 60.0)                    # colina principal
-	h += 1.8 * exp(-((x - 5.0) * (x - 5.0) + (z + 3.0) * (z + 3.0)) / 28.0)        # colina secundaria
-	h += 0.9 * (fbm(x * 0.12 + 5.0, z * 0.12 + 2.0) - 0.47)                         # relieve irregular
-	return h
-	
 func _ready() -> void:
-		var verts := PackedVector3Array()
-		var norms := PackedVector3Array()
-		var inds := PackedInt32Array()
-		var cima := Vector3.ZERO
-		var arbol := get_parent().get_node("Arbol") as Node3D
-		var cols := PackedColorArray()
-		
-		# 1) vertices y normales
-		for fil in range(N):
-			for col in range(N):
-				var x := -LADO * 0.5 + LADO * float(col) / float(N - 1)
-				var z := -LADO * 0.5 + LADO * float(fil) / float(N - 1)
-				var y := altura(x, z)
-				verts.append(Vector3(x, y, z))
-				var t := smoothstep(0.4, 1.6, y)
-				cols.append(Color(0.25, 0.55, 0.20).lerp(Color(0.378, 0.378, 0.378, 1.0), t))
-				
-				if y > cima.y:
-					cima = Vector3(x, y, z) 
-					
-				var e := 0.2
-				var dhdx := (altura(x + e, z) - altura(x - e, z)) / (2.0 * e)
-				var dhdz := (altura(x, z + e) - altura(x, z - e)) / (2.0 * e)
-				norms.append(Vector3(-dhdx, 1.0, -dhdz).normalized())
-				
-		# 2) Índices: dos triángulos por celda
-		for fil in range(N - 1):
-			for col in range(N - 1):
-				var a := fil * N + col
-				var b := a + 1
-				var c := a + N
-				var d := c + 1
-				inds.append(a)
-				inds.append(b)
-				inds.append(c)
-				inds.append(b)
-				inds.append(d)
-				inds.append(c)
-	
-	
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_NORMAL] = norms
-		arrays[Mesh.ARRAY_INDEX] = inds
-		arrays[Mesh.ARRAY_COLOR] = cols
-		
-		var malla := ArrayMesh.new()
-		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh = malla
-		create_trimesh_collision()
-	 
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://terreno.gdshader")
-		material_override = mat
-		mat.set_shader_parameter("tinte_calido", Vector3(1.35, 1.05, 0.68))
-		mat.set_shader_parameter("escala", 0.2)
-		arbol.position = cima
+	mesh = null # este nodo ya no dibuja nada: el terreno es su hijo
+
+	# 1) Ruido: números que varían suavemente, para hacer colinas
+	var ruido := FastNoiseLite.new()
+	ruido.frequency = 0.012
+
+	# 2) Generador: decide qué es tierra y qué es aire al crear el mundo
+	var generador := VoxelGeneratorNoise2D.new()
+	generador.channel = VoxelBuffer.CHANNEL_SDF # SDF = superficie suave
+	generador.noise = ruido
+	generador.height_start = -4.0 # altura mínima del suelo
+	generador.height_range = 10.0 # cuánto puede subir
+
+	# 3) El terreno: el "mesher" convierte los vóxeles en triángulos visibles
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://terreno_voxel.gdshader")
+	terreno = VoxelTerrain.new()
+	terreno.generator = generador
+	terreno.mesher = VoxelMesherTransvoxel.new()
+	terreno.material_override = material
+	terreno.generate_collisions = true # para que los rayos choquen con él
+	terreno.max_view_distance = 128
+	add_child(terreno)
+
+	herramienta = terreno.get_voxel_tool()
+	herramienta.channel = VoxelBuffer.CHANNEL_SDF
+
+func editar(punto: Vector3, radio: float, excavar: bool) -> void:
+	herramienta.mode = VoxelTool.MODE_REMOVE if excavar else VoxelTool.MODE_ADD
+	herramienta.do_sphere(punto, radio)
+
+func _physics_process(_delta: float) -> void:
+	# El terreno tarda un poco en cargar; el árbol se apoya cuando ya hay suelo
+	if arbol_colocado:
+		return
+	var consulta := PhysicsRayQueryParameters3D.create(Vector3(-6, 30, -4), Vector3(-6, -30, -4))
+	var golpe := get_world_3d().direct_space_state.intersect_ray(consulta)
+	if golpe:
+		(get_parent().get_node("Arbol") as Node3D).position = golpe.position
+		arbol_colocado = true

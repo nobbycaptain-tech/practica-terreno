@@ -1,7 +1,7 @@
 extends Camera3D
 
 const VELOCIDAD := 8.0 #metros por segundos
-const LIMITE := 14.0
+const LIMITE := 60.0 # hasta dónde puede alejarse la cámara
 const TORRE := preload("res://torre.tscn")
 const coste_torre := 20
 
@@ -9,8 +9,13 @@ var fantasma: Node3D
 var ocupadas := {}
 var rojo := StandardMaterial3D.new()
 var sin_dinero := StandardMaterial3D.new()
+var radio := 2.0 # tamaño de la pala
+var espera := 0.0
+var marcador := MeshInstance3D.new() # esfera que muestra dónde excavas
+@onready var terreno = get_parent().get_node("terreno")
 
 func _ready() -> void:
+	_preparar_camara_libre()
 	fantasma = TORRE.instantiate()
 	for hijo in fantasma.get_children():
 		hijo.transparency = 0.6
@@ -21,32 +26,97 @@ func _ready() -> void:
 	sin_dinero.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sin_dinero.albedo_color = Color(0.831, 0.628, 0.0, 0.75)
 
-func _process(delta: float) -> void:
-	var adelante := -transform.basis.z
-	adelante.y = 0.0
-	adelante = adelante.normalized()
-	var derecha := transform.basis.x
-	derecha.y = 0.0
-	derecha = derecha.normalized()
+# Todo lo nuevo que necesita la cámara, creado por código
+func _preparar_camara_libre() -> void:
+	var visor := VoxelViewer.new() # el terreno carga la zona alrededor de él
+	visor.view_distance = 128
+	add_child(visor)
+
+	var linterna := OmniLight3D.new() # para ver dentro de las cuevas
+	linterna.omni_range = 16.0
+	linterna.light_energy = 0.7
+	add_child(linterna)
+
+	var esfera := SphereMesh.new()
+	esfera.radius = 1.0
+	esfera.height = 2.0
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.8, 0.2, 0.25)
+	esfera.material = mat
+	marcador.mesh = esfera
+	marcador.visible = false
+	get_parent().add_child.call_deferred(marcador)
+
+	var ayuda := Label.new()
+	ayuda.text = "WASD mover | Espacio/Shift subir y bajar | Clic der: girar | Clic izq: torre\nG: excavar | H: rellenar | Z/X: tamaño de la pala"
+	ayuda.position = Vector2(20, 60)
+	get_parent().get_node("HUD").add_child.call_deferred(ayuda)
+
+# Cámara libre: se mueve hacia donde mira, también por dentro de las cuevas
+func _mover(delta: float) -> void:
 	var dir := Vector3.ZERO
 	if Input.is_key_pressed(KEY_W):
-		dir += adelante
+		dir -= transform.basis.z
 	if Input.is_key_pressed(KEY_S):
-		dir -= adelante
+		dir += transform.basis.z
 	if Input.is_key_pressed(KEY_A):
-		dir -= derecha
+		dir -= transform.basis.x
 	if Input.is_key_pressed(KEY_D):
-		dir += derecha
-	position += dir * VELOCIDAD * delta
+		dir += transform.basis.x
+	if Input.is_key_pressed(KEY_SPACE):
+		dir += Vector3.UP
+	if Input.is_key_pressed(KEY_SHIFT):
+		dir += Vector3.DOWN
+	position += dir.normalized() * VELOCIDAD * delta
 	position.x = clampf(position.x, -LIMITE, LIMITE)
 	position.z = clampf(position.z, -LIMITE, LIMITE)
-	position.y = clampf(position.y, 5.0, 25.0)
+	position.y = clampf(position.y, -20.0, 40.0)
+
+# Excavar (G) y rellenar (H) en el punto donde está el ratón
+func _excavar(delta: float) -> void:
+	espera -= delta
+	if Input.is_key_pressed(KEY_Z):
+		radio = maxf(radio - 3.0 * delta, 1.5)
+	if Input.is_key_pressed(KEY_X):
+		radio = minf(radio + 3.0 * delta, 6.0)
+	var excavar := Input.is_key_pressed(KEY_G)
+	var rellenar := Input.is_key_pressed(KEY_H)
+	var golpe := rayo_raton(get_viewport().get_mouse_position())
+	var usando := excavar or rellenar or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_X)
+	marcador.visible = usando and not golpe.is_empty()
+	if golpe.is_empty():
+		return
+	marcador.position = golpe.position
+	marcador.scale = Vector3.ONE * radio
+	if (excavar or rellenar) and espera <= 0.0:
+		terreno.editar(golpe.position, radio, excavar)
+		espera = 0.1
+
+# Lanza un rayo desde la cámara a través del ratón y dice con qué choca
+func rayo_raton(raton: Vector2) -> Dictionary:
+	var origen := project_ray_origin(raton)
+	var destino := origen + project_ray_normal(raton) * 100.0
+	var consulta := PhysicsRayQueryParameters3D.create(origen, destino)
+	return get_world_3d().direct_space_state.intersect_ray(consulta)
+
+# Ya no basta comparar posiciones exactas: el suelo puede estar a varias alturas
+func esta_ocupada(casilla: Vector3) -> bool:
+	for otra in ocupadas:
+		if otra.x == casilla.x and otra.z == casilla.z and absf(otra.y - casilla.y) < 1.5:
+			return true
+	return false
+
+func _process(delta: float) -> void:
+	_mover(delta)
+	_excavar(delta)
 	var casilla = casilla_bajo(get_viewport().get_mouse_position())
 	fantasma.visible = casilla != null
 	if casilla != null:
 		fantasma.position = casilla
 		for hijo in fantasma.get_children():
-			if ocupadas.has(casilla):
+			if esta_ocupada(casilla):
 				hijo.material_override = rojo
 			elif not get_parent().puede_pagar(coste_torre):
 				hijo.material_override = sin_dinero
@@ -63,10 +133,10 @@ func  _unhandled_input(event: InputEvent) -> void:
 	# para mover en diferenctes direcciones		
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
 		rotation.y -= event.relative.x * 0.005
-		rotation.x = clampf(rotation.x - event.relative.y * 0.005, -1.2, -0.15)
+		rotation.x = clampf(rotation.x - event.relative.y * 0.005, -1.5, 1.5)
 		
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if fantasma.visible and not ocupadas.has(fantasma.position):
+		if fantasma.visible and not esta_ocupada(fantasma.position):
 			if get_parent().gastar(coste_torre):
 				var torre := TORRE.instantiate()
 				torre.position = fantasma.position
@@ -74,16 +144,17 @@ func  _unhandled_input(event: InputEvent) -> void:
 				get_parent().add_child(torre)
 				torre.iniciar_obra()
 				
+# Devuelve la casilla donde se puede construir bajo el ratón, o null
 func casilla_bajo(raton: Vector2) -> Variant:
-	var origen := project_ray_origin(raton)
-	var destino := origen + project_ray_normal(raton) * 100.0
-	var consulta := PhysicsRayQueryParameters3D.create(origen, destino)
-	var golpe := get_world_3d().direct_space_state.intersect_ray(consulta)
-	if not golpe:
+	var golpe := rayo_raton(raton)
+	if not golpe or golpe.normal.y < 0.7: # paredes y techos no valen
 		return null
 	var cx := roundf(golpe.position.x / 2.0) * 2.0
 	var cz := roundf(golpe.position.z / 2.0) * 2.0
-	var abajo := PhysicsRayQueryParameters3D.create(Vector3(cx, 20.0, cz), Vector3(cx, -20.0, cz))
+	# El rayo hacia abajo empieza cerca del golpe (antes desde y = 20,
+	# que dentro de una cueva chocaría con el techo)
+	var y: float = golpe.position.y
+	var abajo := PhysicsRayQueryParameters3D.create(Vector3(cx, y + 1.5, cz), Vector3(cx, y - 2.5, cz))
 	var piso := get_world_3d().direct_space_state.intersect_ray(abajo)
 	if not piso:
 		return null
