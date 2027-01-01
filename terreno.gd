@@ -13,6 +13,7 @@ func _ready() -> void:
 	# 1) Ruido: números que varían suavemente, para hacer colinas
 	var ruido := FastNoiseLite.new()
 	ruido.frequency = 0.012
+	ruido.seed = randi() # semilla al azar en cada partida
 
 	# 2) Generador: decide qué es tierra y qué es aire al crear el mundo
 	var generador := VoxelGeneratorNoise2D.new()

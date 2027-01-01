@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bya6nm4nw1436" path="res://juego.gd" id="1_fw4w5"]
 [ext_resource type="Script" uid="uid://r8mi8srhpxdw" path="res://camera.gd" id="1_lgngo"]
 [ext_resource type="PackedScene" uid="uid://cccy41sa286g0" path="res://arboles/CommonTree_1.gltf" id="4_otwa2"]
+[ext_resource type="Script" uid="uid://2b61k66t7xbn" path="res://bosque.gd" id="5_aou4a"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcuvc"]
 
@@ -52,3 +53,6 @@ text = "$100"
 [node name="Timer" type="Timer" parent="." unique_id=2096751990]
 wait_time = 2.0
 autostart = true
+
+[node name="Bosque" type="Node3D" parent="." unique_id=2120768012]
+script = ExtResource("5_aou4a")
