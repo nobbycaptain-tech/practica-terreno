@@ -4,14 +4,19 @@ const VELOCIDAD := 8.0 #metros por segundos
 const LIMITE := 60.0 # hasta dónde puede alejarse la cámara
 const TORRE := preload("res://torre.tscn")
 const coste_torre := 20
+const TAM_TORRE := Vector2(1.2, 1.2) # ancho y largo
 
 var fantasma: Node3D
 var ocupadas := {}
 var rojo := StandardMaterial3D.new()
 var sin_dinero := StandardMaterial3D.new()
 var radio := 2.0 # tamaño de la pala
+var rejilla := 2.0
 var espera := 0.0
 var marcador := MeshInstance3D.new() # esfera que muestra dónde excavas
+var area := MeshInstance3D.new() # cuadro bajo el fantasma
+var mat_area := StandardMaterial3D.new()
+var cuadros := [] # los cuadros de las torres puestas
 @onready var terreno = get_parent().get_node("terreno")
 
 func _ready() -> void:
@@ -25,6 +30,14 @@ func _ready() -> void:
 	
 	sin_dinero.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sin_dinero.albedo_color = Color(0.831, 0.628, 0.0, 0.75)
+	
+	var plano := PlaneMesh.new()
+	plano.size = TAM_TORRE
+	mat_area.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_area.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # sin sombras, color parejo
+	area.mesh = plano
+	area.material_override = mat_area
+	get_parent().add_child.call_deferred(area)
 
 # Todo lo nuevo que necesita la cámara, creado por código
 func _preparar_camara_libre() -> void:
@@ -102,9 +115,10 @@ func rayo_raton(raton: Vector2) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(consulta)
 
 # Ya no basta comparar posiciones exactas: el suelo puede estar a varias alturas
-func esta_ocupada(casilla: Vector3) -> bool:
+func esta_ocupada(casilla: Vector3, tam: Vector2 = TAM_TORRE) -> bool:
 	for otra in ocupadas:
-		if otra.x == casilla.x and otra.z == casilla.z and absf(otra.y - casilla.y) < 1.5:
+		var minimo: Vector2 = (tam + ocupadas[otra]) / 2.0
+		if absf(otra.x - casilla.x) < minimo.x and absf(otra.z - casilla.z) < minimo.y and absf(otra.y - casilla.y) < 1.5:
 			return true
 	return false
 
@@ -113,8 +127,11 @@ func _process(delta: float) -> void:
 	_excavar(delta)
 	var casilla = casilla_bajo(get_viewport().get_mouse_position())
 	fantasma.visible = casilla != null
+	area.visible = fantasma.visible
 	if casilla != null:
 		fantasma.position = casilla
+		area.position = Vector3(0, 0.1, 0) + casilla
+		mat_area.albedo_color = Color(1, 0, 0, 0.4) if esta_ocupada(casilla) else Color(0, 1, 0, 0.4)
 		for hijo in fantasma.get_children():
 			if esta_ocupada(casilla):
 				hijo.material_override = rojo
@@ -122,7 +139,15 @@ func _process(delta: float) -> void:
 				hijo.material_override = sin_dinero
 			else:
 				hijo.material_override = null
+	for cuadro in cuadros:
+		cuadro.visible = area.visible and cuadro.position.distance_to(area.position) < 5.0
+		
 func  _unhandled_input(event: InputEvent) -> void:
+	
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_5:
+			rejilla = float(event.keycode - KEY_0)
+	
 	# para alejar y acercar
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -140,17 +165,22 @@ func  _unhandled_input(event: InputEvent) -> void:
 			if get_parent().gastar(coste_torre):
 				var torre := TORRE.instantiate()
 				torre.position = fantasma.position
-				ocupadas[fantasma.position] = true
+				ocupadas[fantasma.position] = TAM_TORRE
 				get_parent().add_child(torre)
 				torre.iniciar_obra()
+				
+				var cuadro: MeshInstance3D = area.duplicate() # copia del cuadro
+				cuadro.material_override = mat_area.duplicate() # con su propio color
+				get_parent().add_child(cuadro)
+				cuadros.append(cuadro)
 				
 # Devuelve la casilla donde se puede construir bajo el ratón, o null
 func casilla_bajo(raton: Vector2) -> Variant:
 	var golpe := rayo_raton(raton)
 	if not golpe or golpe.normal.y < 0.7: # paredes y techos no valen
 		return null
-	var cx := roundf(golpe.position.x / 2.0) * 2.0
-	var cz := roundf(golpe.position.z / 2.0) * 2.0
+	var cx := roundf(golpe.position.x / rejilla) * rejilla
+	var cz := roundf(golpe.position.z / rejilla) * rejilla
 	# El rayo hacia abajo empieza cerca del golpe (antes desde y = 20,
 	# que dentro de una cueva chocaría con el techo)
 	var y: float = golpe.position.y

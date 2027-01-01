@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://7v3mffo636ao" path="res://terreno.gd" id="1_6ba58"]
 [ext_resource type="Script" uid="uid://bya6nm4nw1436" path="res://juego.gd" id="1_fw4w5"]
 [ext_resource type="Script" uid="uid://r8mi8srhpxdw" path="res://camera.gd" id="1_lgngo"]
+[ext_resource type="PackedScene" uid="uid://cccy41sa286g0" path="res://arboles/CommonTree_1.gltf" id="4_otwa2"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_rcuvc"]
 
@@ -15,22 +16,6 @@ sky = SubResource("Sky_u4axr")
 ambient_light_energy = 0.25
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_lgngo"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fw4w5"]
-albedo_color = Color(0.4845283, 0.23842809, 1.4439226e-07, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_6ba58"]
-material = SubResource("StandardMaterial3D_fw4w5")
-top_radius = 0.2
-bottom_radius = 0.32
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ckkb"]
-albedo_color = Color(0.050980393, 0.27058825, 0, 1)
-
-[sub_resource type="SphereMesh" id="SphereMesh_otwa2"]
-material = SubResource("StandardMaterial3D_5ckkb")
-radius = 1.5
-height = 2.4
 
 [node name="mundo" type="Node3D" unique_id=1918622286]
 script = ExtResource("1_fw4w5")
@@ -52,13 +37,7 @@ script = ExtResource("1_6ba58")
 
 [node name="Arbol" type="Node3D" parent="." unique_id=243694465]
 
-[node name="Tronco" type="MeshInstance3D" parent="Arbol" unique_id=1974615438]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
-mesh = SubResource("CylinderMesh_6ba58")
-
-[node name="Copa" type="MeshInstance3D" parent="Arbol" unique_id=618491245]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
-mesh = SubResource("SphereMesh_otwa2")
+[node name="CommonTree_12" parent="Arbol" unique_id=1809593284 instance=ExtResource("4_otwa2")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=602814670]
 

@@ -27,6 +27,6 @@ func actualizar_hud() -> void:
 	
 # cuenta atras de 2 segundos revisar el Timer node si quieres cambiar el tiempo
 func on_timer() -> void:
-	dinero += 5
+	dinero += 100
 	actualizar_hud()
 	
