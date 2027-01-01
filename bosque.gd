@@ -1,6 +1,6 @@
 extends Node3D
 
-const SEPARACION := 6 # metros entre un punto y otro
+const SEPARACION := 4 # metros entre un punto y otro
 const LIMITE := 60
 const ARBOLES := [
 	preload("res://arboles/CommonTree_1.gltf"),
@@ -17,7 +17,8 @@ func _ready() -> void:
 	for x in range(-LIMITE, LIMITE, SEPARACION):
 		for z in range(-LIMITE, LIMITE, SEPARACION):
 			if ruido.get_noise_2d(x, z) > 0.0:
-				pendientes.append(Vector2(x, z))
+				var empujon := Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
+				pendientes.append(Vector2(x, z) + empujon)
 	print("Árboles por plantar: ", pendientes.size())
 	
 	
