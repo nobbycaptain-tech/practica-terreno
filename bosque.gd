@@ -29,5 +29,7 @@ func _physics_process(_delta: float) -> void:
 		if golpe:
 			var arbol: Node3D = ARBOLES.pick_random().instantiate()
 			arbol.position = golpe.position
+			arbol.rotation.y = randf() * TAU # girado al azar
+			arbol.scale = Vector3.ONE * randf_range(0.7, 1.3) # más chico o más grande
 			add_child(arbol)
 			pendientes.remove_at(i) # tachado
